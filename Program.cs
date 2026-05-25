@@ -26,6 +26,7 @@
 using libomtnet;
 using omtplayer.drm;
 using omtplayer.web;
+using System.Diagnostics;
 
 namespace omtplayer
 {
@@ -235,10 +236,12 @@ namespace omtplayer
                                     {
                                         WriteLog("Audio.Format: " + frame.SampleRate + " hz " + frame.Channels + " ch");
                                         if (player != null) player.Dispose();
-                                        player = new ALSAPlayer(AUDIO_DEVICE_PATH, (uint)frame.SampleRate, (uint)frame.Channels);
+                                        uint latency = ALSAPlayer.DEFAULT_LATENCY_MS;
+                                        WriteLog("Audio.Latency: " + latency + " ms");
+                                        player = new ALSAPlayer(AUDIO_DEVICE_PATH, (uint)frame.SampleRate, (uint)frame.Channels, latency);
                                     }
                                     //This is the simplest way to manage audio drift/sync, by skipping audio if it is likely this function will block due to a full device buffer.
-                                    //This should in theory limit the latency to a max of LATENCY_US (60ms)
+                                    //This should in theory limit the latency to a max of DEFAULT_LATENCY_MS (80ms)
                                     int available = player.GetBufferAvailable();
                                     if (available >= frame.SamplesPerChannel)
                                     {

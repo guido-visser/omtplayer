@@ -141,31 +141,36 @@ http://piipaddress:8080/
 
 This configures the app to run automatically when the device starts up.
 
-1. Copy the omtplayer files from ~/omtplayer/build/arm64 into a folder called /opt/omtplayer on the system.
+**Important:** The service needs to run as a user service in order to access pulseaudio with low latency performance.
+
+1. Copy the omtplayer app and libraries into a dedicated folder for the service to run from.
 
 ```
 sudo mkdir /opt/omtplayer
 sudo cp ~/omtplayer/build/arm64/* /opt/omtplayer/
+sudo chown $(whoami):$(whoami) /opt/omtplayer/*
 ```
 
-2. Copy the omtplayer.service template into the /etc/systemd/system/ folder.
+2. Copy the omtplayer.service template into the user service folder.
 
 ```
-sudo cp ~/omtplayer/omtplayer.service /etc/systemd/system/
+mkdir -p ~/.config/systemd/user/
+sudo cp ~/omtplayer/omtplayer.service ~/.config/systemd/user/
 ```
 
-3. Reload systemctl and enable the service
+3. Make sure user service is available on boot, reload systemctl and enable the service
 
 ```
-sudo systemctl daemon-reload
-sudo systemctl enable omtplayer
+sudo loginctl enable-linger $(whoami)
+systemctl --user daemon-reload
+systemctl --user enable omtplayer
 ```
 
 4. Start the service and check its status
 
 ```
-sudo systemctl start omtplayer
-sudo systemctl status omtplayer
+systemctl --user start omtplayer
+systemctl --user status omtplayer
 ```
 
 If successful, the web server should now be accessible on port 8080

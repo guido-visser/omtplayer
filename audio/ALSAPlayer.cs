@@ -6,7 +6,7 @@ internal class ALSAPlayer : IDisposable
     private const string Lib = "libasound.so.2";
     private IntPtr pcmHandle;
     private bool disposedValue;
-    private const uint LATENCY_US = 60000; //Where 1,000,000 = 1 second
+    public const uint DEFAULT_LATENCY_MS = 80;
     private const uint BYTES_PER_SAMPLE = 4;
 
     private const int ESTRPIPE = 86;
@@ -79,9 +79,15 @@ internal class ALSAPlayer : IDisposable
     private static extern int snd_pcm_avail_update(IntPtr pcm);
 
     [DllImport(Lib)]
+    private static extern int snd_pcm_delay(IntPtr pcm, ref int fdelay);
+
+    [DllImport(Lib)]
+    private static extern int snd_pcm_get_params(IntPtr pcm, ref uint buffer_size, ref uint period_size);
+
+    [DllImport(Lib)]
     private static extern int snd_pcm_recover(IntPtr pcm, int err, int silent);
 
-    public ALSAPlayer(string deviceName, uint sampleRate, uint channels)
+    public ALSAPlayer(string deviceName, uint sampleRate, uint channels, uint latencyMs)
     {
         this.channels = channels;
         this.sampleRate = sampleRate;
@@ -90,7 +96,7 @@ internal class ALSAPlayer : IDisposable
         {
             throw new Exception("Unable to open audio device " + deviceName + ": " + hr);
         }
-        hr = snd_pcm_set_params(pcmHandle, _snd_pcm_format_t.SND_PCM_FORMAT_FLOAT_LE, _snd_pcm_access_t.SND_PCM_ACCESS_RW_INTERLEAVED, channels, sampleRate, 1, LATENCY_US);
+        hr = snd_pcm_set_params(pcmHandle, _snd_pcm_format_t.SND_PCM_FORMAT_FLOAT_LE, _snd_pcm_access_t.SND_PCM_ACCESS_RW_INTERLEAVED, channels, sampleRate, 1, latencyMs * 1000);
         if (hr != 0)
         {
             throw new Exception("Unable to set audio device format: " + deviceName + " " + sampleRate + " " + channels + ": " + hr);
@@ -114,20 +120,20 @@ internal class ALSAPlayer : IDisposable
 
     public int WriteInterleaved(IntPtr buffer, uint samplesPerChannel)
     {
-        StartStream();
         int frames = snd_pcm_writei(pcmHandle, buffer, samplesPerChannel);
+        StartStream();
         return frames;
     }
     public int WriteInterleaved(byte[] buffer, uint samplesPerChannel)
     {
-        StartStream();
         int frames = snd_pcm_writei(pcmHandle, buffer, samplesPerChannel);
+        StartStream();
         return frames;
     }
     public int WriteInterleaved(float[] buffer, uint samplesPerChannel)
     {
-        StartStream();
         int frames = snd_pcm_writei(pcmHandle, buffer, samplesPerChannel);
+        StartStream();
         return frames;
     }
 
@@ -162,10 +168,21 @@ internal class ALSAPlayer : IDisposable
             {
                 int err = snd_pcm_recover(pcmHandle, available, 1);
                 available = snd_pcm_avail_update(pcmHandle);
-                Console.WriteLine("ASLA.RecoveredStream: " + err + "|" + available);
+                Console.WriteLine("ALSA.RecoveredStream: " + err + "|" + available);
             }
         }
         return available;
+    }
+
+    public int GetLatencyMS()
+    {
+        int fDelay = 0;
+        int err = snd_pcm_delay(pcmHandle, ref fDelay);
+        if (err == 0)
+        {
+            return (fDelay * 1000) / (int)sampleRate;
+        }
+        return 0;
     }
 
     protected virtual void Dispose(bool disposing)
