@@ -11,7 +11,7 @@
 ## Requirements
 
 * Raspberry Pi 5 with default OS installed. 2GB memory option is fine.
-* dotnet8
+* dotnet10
 * Clang
 * Git
 * libomtnet
@@ -57,10 +57,10 @@ sudo raspi-config
 
 And selecting Console under 1 System Options - S5 Boot - B1 Console Text console
 
-2. Install dotnet 8 on to device.
+2. Install dotnet 10 on to device.
 
 ```
-curl -sSL https://dot.net/v1/dotnet-install.sh | bash /dev/stdin --channel 8.0
+curl -sSL https://dot.net/v1/dotnet-install.sh | bash /dev/stdin --channel 10.0
 
 echo 'export DOTNET_ROOT=$HOME/.dotnet' >> ~/.bashrc
 echo 'export PATH=$PATH:$HOME/.dotnet' >> ~/.bashrc
@@ -70,7 +70,7 @@ source ~/.bashrc
 For reference, the latest instructions that include the above commands are below:
 https://learn.microsoft.com/en-us/dotnet/iot/deployment
 
-**Important:** The --channel parameter should be set to 8.0
+**Important:** The --channel parameter should be set to 10.0
 
 3. Install Clang
 
